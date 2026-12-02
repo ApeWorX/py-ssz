@@ -242,3 +242,22 @@ def test_bitfield_length_boundary(sedes_type, length, is_valid):
     else:
         with pytest.raises(ValueError):
             sedes_type(length)
+
+
+@pytest.mark.parametrize(
+    ("sedes", "serialized"),
+    (
+        # A first offset of zero points into the offset table of a list.
+        (List(ByteList(4), 4), "0x00000000"),
+        (List(ByteList(4), 4), "0x00000000deadbeef"),
+        # A first offset past the end of the offset table of a vector.
+        (Vector(ByteList(4), 2), "0x0c0000000c00000000000000"),
+        # A first offset past the end of the fixed size part of a container.
+        (Container((uint8, List(uint8, 4))), "0x016400000002"),
+        (Container((uint8, List(uint8, 4))), "0x010000000002"),
+        (Container((List(uint8, 4), List(uint8, 4))), "0x6c0000006d0000000102"),
+    ),
+)
+def test_first_offset_must_follow_fixed_part(sedes, serialized):
+    with pytest.raises(DeserializationError):
+        ssz.decode(decode_hex(serialized), sedes=sedes)

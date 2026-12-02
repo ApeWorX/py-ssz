@@ -118,6 +118,13 @@ class Container(ProperCompositeSedes[Sequence[Any], tuple[Any, ...]]):
     ) -> Iterable[Any]:
         offsets, fields = zip(*offset_pairs)
 
+        # The first offset must point right after the fixed size part.
+        if offsets[0] != stream.tell():
+            raise DeserializationError(
+                f"First offset {offsets[0]} does not match the fixed size part "
+                f"length {stream.tell()}"
+            )
+
         *head_fields, last_field = fields
         for sedes, (left_offset, right_offset) in zip(
             head_fields, sliding_window(2, offsets)

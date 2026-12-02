@@ -117,6 +117,10 @@ class List(
                     raise
 
             num_remaining_offset_bytes = first_offset - stream.tell()
+            if num_remaining_offset_bytes < 0:
+                raise DeserializationError(
+                    f"First offset {first_offset} points into the offset table"
+                )
             if num_remaining_offset_bytes % OFFSET_SIZE != 0:
                 raise DeserializationError(
                     f"Offset bytes was not a multiple of {OFFSET_SIZE}.  Got "
