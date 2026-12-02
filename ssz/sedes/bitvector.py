@@ -70,6 +70,15 @@ class Bitvector(BitfieldCompositeSedes[BytesOrByteArray, bytes]):
                 f"Bitvector[{self.bit_count}]"
             )
 
+        # The bits above `bit_count` in the last byte are padding and must be zero.
+        padding_bit_count = -self.bit_count % 8
+        last_byte = data[(self.bit_count - 1) // 8]
+        if padding_bit_count and last_byte >> (8 - padding_bit_count):
+            raise DeserializationError(
+                f"Cannot deserialize bytes data as Bitvector[{self.bit_count}] "
+                f"as padding bits are set [{last_byte}]"
+            )
+
         for bit_index in range(self.bit_count):
             yield bool((data[bit_index // 8] >> bit_index % 8) % 2)
 
