@@ -4,6 +4,9 @@ from ssz import (
     decode,
     encode,
 )
+from ssz.exceptions import (
+    DeserializationError,
+)
 from ssz.sedes import (
     Bitlist,
     Bitvector,
@@ -39,6 +42,35 @@ def test_bitvector_serialize_values(size, value, expected):
 def test_bitvector_deserialize_values(size, value, expected):
     foo = Bitvector(size)
     assert foo.deserialize(value) == expected
+
+
+@pytest.mark.parametrize(
+    "size, value, expected",
+    (
+        (4, b"\x0f", (True,) * 4),
+        (9, b"\xff\x01", (True,) * 9),
+    ),
+)
+def test_bitvector_deserialize_full_last_byte(size, value, expected):
+    assert Bitvector(size).deserialize(value) == expected
+
+
+@pytest.mark.parametrize(
+    "size, value",
+    (
+        (4, b"\x10"),
+        (4, b"\x80"),
+        (9, b"\x00\x02"),
+        (15, b"\x00\x80"),
+    ),
+)
+def test_bitvector_deserialize_rejects_padding_bits(size, value):
+    with pytest.raises(
+        DeserializationError,
+        match=rf"^Cannot deserialize bytes data as Bitvector\[{size}\] "
+        rf"as padding bits are set \[{value[-1]}\]$",
+    ):
+        decode(value, Bitvector(size))
 
 
 @pytest.mark.parametrize("size, value", ((16, (True,) + (False,) * 15),))
