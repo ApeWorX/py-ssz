@@ -22,6 +22,7 @@ from ssz.cache.utils import (
     get_merkle_leaves_without_cache,
 )
 from ssz.exceptions import (
+    DeserializationError,
     SerializationError,
 )
 from ssz.hashable_structure import (
@@ -121,6 +122,13 @@ class Vector(
                 yield self.element_sedes.deserialize(element_data)
         else:
             offsets = tuple(s_decode_offset(stream) for _ in range(self.length))
+
+            # The first offset must point right after the offset table.
+            if offsets[0] != stream.tell():
+                raise DeserializationError(
+                    f"First offset {offsets[0]} does not match the offset table "
+                    f"length {stream.tell()}"
+                )
 
             for left_offset, right_offset in sliding_window(2, offsets):
                 element_length = right_offset - left_offset
