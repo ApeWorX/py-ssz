@@ -33,7 +33,7 @@ class ByteList(List[BytesOrByteArray, bytes]):
         if len(value) > self.max_length:
             raise SerializationError(
                 f"Cannot serialize length {len(value)} byte-string as "
-                f"ByteList{self.length}"
+                f"ByteList{self.max_length}"
             )
 
         return value
@@ -49,7 +49,7 @@ class ByteList(List[BytesOrByteArray, bytes]):
     def deserialize(self, data: bytes) -> bytes:
         if len(data) > self.max_length:
             raise DeserializationError(
-                f"Cannot deserialize length {len(data)} data as ByteList{self.length}"
+                f"Cannot deserialize length {len(data)} data as ByteList{self.max_length}"
             )
         return data
 
@@ -60,4 +60,4 @@ class ByteList(List[BytesOrByteArray, bytes]):
         return mix_in_length(merkleized, len(value))
 
     def get_sedes_id(self) -> str:
-        return f"{self.__class__.__name__}{self.length}"
+        return f"{self.__class__.__name__}{self.max_length}"
